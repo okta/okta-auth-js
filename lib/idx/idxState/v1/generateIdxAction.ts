@@ -12,6 +12,7 @@
 
 /* eslint-disable max-len, complexity */
 import { httpRequest, RequestOptions } from '../../../http';
+import { removeNils, toQueryString } from '../../../util';
 import { OktaAuthIdxInterface } from '../../types';    // auth-js/types
 import { IdxActionFunction, IdxActionParams, IdxResponse, IdxToPersist } from '../../types/idx-js';
 import { divideActionParamsByMutability } from './actionParser';
@@ -25,15 +26,19 @@ const generateDirectFetch = function generateDirectFetch(authClient: OktaAuthIdx
 }): IdxActionFunction {
   const target = actionDefinition.href;
   return async function(params: IdxActionParams = {}): Promise<IdxResponse> {
+    const isFormUrlEncoded = actionDefinition.accepts === 'application/x-www-form-urlencoded';
     const headers = {
-      'Content-Type': 'application/json',
-      'Accept': actionDefinition.accepts || 'application/ion+json',
+      'Content-Type': isFormUrlEncoded ? 'application/x-www-form-urlencoded' : 'application/json',
+      'Accept': isFormUrlEncoded ? 'application/json' : actionDefinition.accepts || 'application/ion+json',
     };
-    const body = JSON.stringify({
+    const paramsToSend = {
       ...defaultParamsForAction,
       ...params,
       ...immutableParamsForAction
-    });
+    };
+    const body = isFormUrlEncoded
+      ? toQueryString(removeNils(paramsToSend)).slice(1)
+      : JSON.stringify(paramsToSend);
 
     try {
       const options: RequestOptions = {
