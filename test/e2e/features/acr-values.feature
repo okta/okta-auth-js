@@ -13,6 +13,7 @@ Background:
     And she has an account with "active" state in the org
     And she has enrolled in the "SMS" factor
 
+@smstest
 Scenario: Mary logs in with the initial App Authentication Policy
   Given Mary is on the default view in an UNAUTHENTICATED state
   When she clicks the "Login using REDIRECT" button
