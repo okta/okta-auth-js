@@ -213,6 +213,40 @@ describe('generateIdxAction', () => {
   });
 
 
+  it('sends form-urlencoded actions with an encoded body and matching headers', async () => {
+    const { sdk } = testContext;
+    const http = jest.spyOn(mocked.http, 'httpRequest');
+    http.mockImplementationOnce(() => mockResponse(mockIdxResponse));
+    sdk.idx.makeIdxResponse.mockReturnValue('mock IdxState');
+
+    const actionDefinition = {
+      name: 'issue',
+      href: 'https://dev-123.okta.com/oauth2/default/v1/token',
+      method: 'POST',
+      accepts: 'application/x-www-form-urlencoded',
+      value: [
+        { name: 'grant_type', value: 'interaction_code', mutable: false },
+        { name: 'interaction_code', value: 'interactionCode', mutable: false },
+        { name: 'client_id', value: 'clientId', mutable: false },
+        { name: 'code_verifier' }
+      ]
+    };
+
+    const action = generateIdxAction(sdk, actionDefinition);
+    await action({ code_verifier: 'codeVerifier' });
+
+    expect(http.mock.calls.length).toBe(1);
+    expect(http.mock.calls[0][1]).toEqual({
+      url: 'https://dev-123.okta.com/oauth2/default/v1/token',
+      args: 'code_verifier=codeVerifier&grant_type=interaction_code&interaction_code=interactionCode&client_id=clientId',
+      withCredentials: true,
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Accept': 'application/json'
+      },
+      method: 'POST'
+    });
+  });
   // TODO: Conditions to decide if polling is finished are being discussed
   // eslint-disable-next-line jasmine/no-disabled-tests
   xit('generates a polling function when appropriate', () => {
